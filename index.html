@@ -119,7 +119,7 @@
         <h2 class="text-lg font-bold text-stone-900">平時食開嘅餐廳</h2>
         <div class="flex items-center gap-2">
           <input id="searchInput" type="search" placeholder="搜尋餐廳或菜式..." class="w-40 sm:w-52 px-3 py-1.5 rounded-xl border border-stone-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
-          <button id="resetSampleBtn" type="button" class="text-xs text-stone-400 hover:text-stone-600 underline whitespace-nowrap cursor-pointer">還原示範</button>
+          <button id="resetSampleBtn" type="button" class="text-xs text-stone-400 hover:text-stone-600 underline whitespace-nowrap cursor-pointer">還原預設</button>
         </div>
       </div>
 
@@ -132,7 +132,7 @@
     </section>
 
     <p class="text-center text-xs text-stone-400 mt-8">
-      資料會自動儲存在呢部裝置嘅瀏覽器，預設名單只供示範，可以隨時編輯或刪除。
+      資料會自動儲存在呢部裝置嘅瀏覽器，資料會自動儲存在呢部裝置嘅瀏覽器，可以隨時新增、編輯或刪除。
     </p>
   </div>
 
@@ -193,12 +193,11 @@
           <div>
             <label for="inputCuisine" class="block text-xs font-bold text-stone-600 mb-1">菜系 *</label>
             <select id="inputCuisine" class="w-full px-3 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-400">
+              <option value="西餐">西餐</option>
               <option value="中餐">中餐</option>
               <option value="日式">日式</option>
-              <option value="西餐">西餐</option>
-              <option value="港式">港式</option>
-              <option value="韓式">韓式</option>
-              <option value="泰式">泰式</option>
+              <option value="泰越">泰越</option>
+              <option value="甜品／小食">甜品／小食</option>
               <option value="其他">其他</option>
             </select>
           </div>
@@ -262,95 +261,737 @@
   <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-stone-900 text-white text-sm font-medium shadow-lg"></div>
 
   <script>
-    const STORAGE_KEY = 'hk_takeout_picker_v1';
+    const STORAGE_KEY = 'hk_takeout_picker_v2';
     const HISTORY_KEY = 'hk_takeout_last_v1';
 
-    const CUISINES = ['全部', '中餐', '日式', '西餐', '港式', '韓式', '泰式', '其他'];
+    const CUISINES = ['全部', '西餐', '中餐', '日式', '泰越', '甜品／小食', '其他'];
     const PLATFORMS = ['全部', 'Keeta', 'Foodpanda', '自取'];
 
     const SAMPLE_RESTAURANTS = [
-      {
-        id: 'r1',
-        name: '燒味大王（示範）',
-        cuisine: '中餐',
-        platforms: ['Keeta', '自取'],
-        preferred: '自取',
-        price: '$',
-        dish: '叉雞雙拼飯走汁、加例湯',
-      },
-      {
-        id: 'r2',
-        name: '譚仔／雲南米線（示範）',
-        cuisine: '中餐',
-        platforms: ['Keeta', 'Foodpanda', '自取'],
-        preferred: 'Keeta',
-        price: '$',
-        dish: '三小辣腩肉魚腐米線、土匪雞翼',
-      },
-      {
-        id: 'r3',
-        name: '壽司／刺身專門店（示範）',
-        cuisine: '日式',
-        platforms: ['Foodpanda', '自取'],
-        preferred: '自取',
-        price: '$$',
-        dish: '三文魚腩盛合、火炙左口魚邊',
-      },
-      {
-        id: 'r4',
-        name: '濃厚豚骨拉麵（示範）',
-        cuisine: '日式',
-        platforms: ['Keeta', 'Foodpanda'],
-        preferred: 'Foodpanda',
-        price: '$$',
-        dish: '黑蒜拉麵硬身、煎餃子',
-      },
-      {
-        id: 'r5',
-        name: '街角意粉屋（示範）',
-        cuisine: '西餐',
-        platforms: ['Keeta', 'Foodpanda', '自取'],
-        preferred: 'Keeta',
-        price: '$$',
-        dish: '卡邦尼意粉、蒜蓉包',
-      },
-      {
-        id: 'r6',
-        name: '手工漢堡店（示範）',
-        cuisine: '西餐',
-        platforms: ['Foodpanda', '自取'],
-        preferred: 'Foodpanda',
-        price: '$$$',
-        dish: '雙層芝士和牛漢堡、松露薯條',
-      },
-      {
-        id: 'r7',
-        name: '冰室茶餐廳（示範）',
-        cuisine: '港式',
-        platforms: ['Keeta', '自取'],
-        preferred: '自取',
-        price: '$',
-        dish: '沙嗲牛肉公仔麵、凍檸茶少甜',
-      },
-      {
-        id: 'r8',
-        name: '韓式無骨炸雞（示範）',
-        cuisine: '韓式',
-        platforms: ['Keeta', 'Foodpanda'],
-        preferred: 'Keeta',
-        price: '$$',
-        dish: '蜂蜜蒜香半份炸雞、醃蘿蔔',
-      },
-      {
-        id: 'r9',
-        name: '泰式船麵小館（示範）',
-        cuisine: '泰式',
-        platforms: ['Keeta', 'Foodpanda', '自取'],
-        preferred: '自取',
-        price: '$$',
-        dish: '豬肉船麵、泰式奶茶、飛天通菜',
-      },
-    ];
+  {
+    "id": "w1",
+    "name": "Mos Burger",
+    "cuisine": "西餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": ""
+  },
+  {
+    "id": "w2",
+    "name": "Subway",
+    "cuisine": "西餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": ""
+  },
+  {
+    "id": "w3",
+    "name": "Canadian Pizza",
+    "cuisine": "西餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": ""
+  },
+  {
+    "id": "w4",
+    "name": "Dough Bros Pizza",
+    "cuisine": "西餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": "*e02.23"
+  },
+  {
+    "id": "w5",
+    "name": "Euro Gogo",
+    "cuisine": "西餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": ""
+  },
+  {
+    "id": "w6",
+    "name": "Outback",
+    "cuisine": "西餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$$",
+    "dish": "*e"
+  },
+  {
+    "id": "w7",
+    "name": "Starbucks",
+    "cuisine": "西餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": ""
+  },
+  {
+    "id": "w8",
+    "name": "Pacific Coffee",
+    "cuisine": "西餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": ""
+  },
+  {
+    "id": "w9",
+    "name": "PHI",
+    "cuisine": "西餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": "備註：8.31"
+  },
+  {
+    "id": "w10",
+    "name": "PHD Pizza",
+    "cuisine": "西餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": ""
+  },
+  {
+    "id": "w11",
+    "name": "CHICKEN FACTORY（錦繡）",
+    "cuisine": "西餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": ""
+  },
+  {
+    "id": "w12",
+    "name": "KFC",
+    "cuisine": "西餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": ""
+  },
+  {
+    "id": "w13",
+    "name": "MacDonDon",
+    "cuisine": "西餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": ""
+  },
+  {
+    "id": "c1",
+    "name": "何明記",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": ""
+  },
+  {
+    "id": "c2",
+    "name": "好到底",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": ""
+  },
+  {
+    "id": "c3",
+    "name": "牛氣沖天",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": "備註：DC0715"
+  },
+  {
+    "id": "c4",
+    "name": "太興",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": ""
+  },
+  {
+    "id": "c5",
+    "name": "靠得住",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": ""
+  },
+  {
+    "id": "c6",
+    "name": "北京水餃店（元廣）",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": "外賣咭"
+  },
+  {
+    "id": "c7",
+    "name": "一粥麵",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": "粥"
+  },
+  {
+    "id": "c8",
+    "name": "松記",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": "粥｜*e02.11"
+  },
+  {
+    "id": "c9",
+    "name": "兩餸飯（街市）",
+    "cuisine": "中餐",
+    "platforms": [
+      "自取"
+    ],
+    "preferred": "自取",
+    "price": "$",
+    "dish": ""
+  },
+  {
+    "id": "c10",
+    "name": "一田（街市）",
+    "cuisine": "中餐",
+    "platforms": [
+      "自取"
+    ],
+    "preferred": "自取",
+    "price": "$$",
+    "dish": ""
+  },
+  {
+    "id": "c11",
+    "name": "勝利牛丸",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": ""
+  },
+  {
+    "id": "c12",
+    "name": "銀河",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": "備註：10.15"
+  },
+  {
+    "id": "c13",
+    "name": "金記",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": "*e；10.14"
+  },
+  {
+    "id": "c14",
+    "name": "翡翠拉麵小籠包",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": ""
+  },
+  {
+    "id": "c15",
+    "name": "東方飯店",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": "點心蒸飯"
+  },
+  {
+    "id": "c16",
+    "name": "得閒飲茶",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": "點心蒸飯"
+  },
+  {
+    "id": "c17",
+    "name": "福盛徑龍禧",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "自取"
+    ],
+    "preferred": "Keeta",
+    "price": "$",
+    "dish": "點心蒸飯｜e（可電 / Keeta）"
+  },
+  {
+    "id": "c18",
+    "name": "北京樓",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": ""
+  },
+  {
+    "id": "c19",
+    "name": "唐記包點",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": "*e 12.6"
+  },
+  {
+    "id": "c20",
+    "name": "大快活",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "自取"
+    ],
+    "preferred": "Keeta",
+    "price": "$",
+    "dish": "Keeta self pick"
+  },
+  {
+    "id": "c21",
+    "name": "大家樂",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "自取"
+    ],
+    "preferred": "Keeta",
+    "price": "$",
+    "dish": "Keeta self pick"
+  },
+  {
+    "id": "c22",
+    "name": "添好運",
+    "cuisine": "中餐",
+    "platforms": [
+      "Keeta",
+      "自取"
+    ],
+    "preferred": "Keeta",
+    "price": "$$",
+    "dish": "Keeta self pick"
+  },
+  {
+    "id": "j1",
+    "name": "純",
+    "cuisine": "日式",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": "壽司"
+  },
+  {
+    "id": "j2",
+    "name": "穴",
+    "cuisine": "日式",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": "壽司"
+  },
+  {
+    "id": "j3",
+    "name": "Que",
+    "cuisine": "日式",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": "壽司"
+  },
+  {
+    "id": "j4",
+    "name": "元氣",
+    "cuisine": "日式",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": "壽司"
+  },
+  {
+    "id": "j5",
+    "name": "壽司郎",
+    "cuisine": "日式",
+    "platforms": [
+      "自取"
+    ],
+    "preferred": "自取",
+    "price": "$$",
+    "dish": "壽司"
+  },
+  {
+    "id": "j6",
+    "name": "大洋市場",
+    "cuisine": "日式",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": "壽司"
+  },
+  {
+    "id": "j7",
+    "name": "多賀野",
+    "cuisine": "日式",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": ""
+  },
+  {
+    "id": "t1",
+    "name": "菊姐",
+    "cuisine": "泰越",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": "泰國菜"
+  },
+  {
+    "id": "t2",
+    "name": "泰發",
+    "cuisine": "泰越",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": "泰國菜｜有餐牌"
+  },
+  {
+    "id": "t3",
+    "name": "亞參",
+    "cuisine": "泰越",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": ""
+  },
+  {
+    "id": "t4",
+    "name": "錦麗",
+    "cuisine": "泰越",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": ""
+  },
+  {
+    "id": "t5",
+    "name": "朗一大飯館",
+    "cuisine": "泰越",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$$",
+    "dish": "備註：8.31"
+  },
+  {
+    "id": "d1",
+    "name": "Fan House",
+    "cuisine": "甜品／小食",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": ""
+  },
+  {
+    "id": "d2",
+    "name": "有益糖水",
+    "cuisine": "甜品／小食",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": "*e"
+  },
+  {
+    "id": "d3",
+    "name": "開心廣場小食",
+    "cuisine": "甜品／小食",
+    "platforms": [
+      "自取"
+    ],
+    "preferred": "自取",
+    "price": "$",
+    "dish": ""
+  },
+  {
+    "id": "d4",
+    "name": "媽咪雞蛋仔",
+    "cuisine": "甜品／小食",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": "*e7.7"
+  },
+  {
+    "id": "d5",
+    "name": "金蘋果",
+    "cuisine": "甜品／小食",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": ""
+  },
+  {
+    "id": "d6",
+    "name": "阿玉豆腐花",
+    "cuisine": "甜品／小食",
+    "platforms": [
+      "自取"
+    ],
+    "preferred": "自取",
+    "price": "$",
+    "dish": "豆腐花"
+  },
+  {
+    "id": "d7",
+    "name": "阿媽豆腐花",
+    "cuisine": "甜品／小食",
+    "platforms": [
+      "自取"
+    ],
+    "preferred": "自取",
+    "price": "$",
+    "dish": "豆腐花"
+  },
+  {
+    "id": "d8",
+    "name": "方糖",
+    "cuisine": "甜品／小食",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": "備註：12.6"
+  },
+  {
+    "id": "d9",
+    "name": "鴻發小食",
+    "cuisine": "甜品／小食",
+    "platforms": [
+      "自取"
+    ],
+    "preferred": "自取",
+    "price": "$",
+    "dish": "備註：2025.2.10"
+  },
+  {
+    "id": "d10",
+    "name": "B 仔涼粉",
+    "cuisine": "甜品／小食",
+    "platforms": [
+      "Keeta",
+      "Foodpanda",
+      "自取"
+    ],
+    "preferred": "",
+    "price": "$",
+    "dish": ""
+  }
+];
 
     let state = {
       restaurants: [],
@@ -723,7 +1364,7 @@
       state.restaurants = SAMPLE_RESTAURANTS.map(r => ({ ...r }));
       saveData();
       render();
-      showToast('已還原示範名單');
+      showToast('已還原你嘅預設名單');
     });
 
     // Close modals when clicking backdrop
