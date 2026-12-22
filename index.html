@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>今晚食乜好？外賣選擇器</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", sans-serif;
+      background-color: #fffbf5;
+      color: #1f2937;
+    }
+    .platform-keeta {
+      background-color: #fef08a;
+      color: #854d0e;
+      border: 1px solid #facc15;
+    }
+    .platform-foodpanda {
+      background-color: #fce7f3;
+      color: #be185d;
+      border: 1px solid #f472b6;
+    }
+    .platform-pickup {
+      background-color: #d1fae5;
+      color: #065f46;
+      border: 1px solid #34d399;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.25s ease-out forwards;
+    }
+    @keyframes pulseRoll {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    .rolling {
+      animation: pulseRoll 0.18s ease-in-out infinite;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+  <div class="max-w-3xl mx-auto px-4 pt-6 sm:pt-8">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div>
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-semibold mb-1.5">
+          <span>🍜</span> 個人外賣名單
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-stone-900">
+          今晚食乜好？
+        </h1>
+        <p class="text-sm text-stone-500 mt-0.5">揀啱菜系同落單平台，即刻抽一間平時食開嘅餐廳</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="openAddBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 active:scale-[0.98] text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+          <span>＋</span> 新增餐廳
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Picker Hero -->
+    <section class="bg-white rounded-3xl border border-orange-100 shadow-sm p-5 sm:p-6 mb-6">
+      <!-- Cuisine Filter -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-stone-400">1. 想食邊種菜？</span>
+          <span id="matchCount" class="text-xs font-medium text-orange-600">0 間符合</span>
+        </div>
+        <div id="cuisineChips" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Platform Filter -->
+      <div class="mb-5">
+        <span class="block text-xs font-bold uppercase tracking-wider text-stone-400 mb-2">2. 想點叫？</span>
+        <div id="platformChips" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Action Button -->
+      <div class="flex flex-col sm:flex-row gap-3">
+        <button id="spinBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 active:scale-[0.99] text-white text-base font-bold shadow-md shadow-orange-200 transition cursor-pointer">
+          <span>🎲</span> 幫我抽一間！
+        </button>
+        <button id="clearFiltersBtn" type="button" class="px-4 py-3 rounded-2xl border border-stone-200 hover:bg-stone-50 text-stone-600 text-sm font-semibold transition cursor-pointer">
+          重設篩選
+        </button>
+      </div>
+
+      <!-- Rolling / Result Inline Preview -->
+      <div id="rollingBanner" class="hidden mt-4 p-4 rounded-2xl bg-orange-50 border border-orange-200 text-center rolling">
+        <p class="text-xs font-semibold text-orange-600 mb-1">抽籤中⋯⋯</p>
+        <p id="rollingName" class="text-xl font-extrabold text-stone-900">...</p>
+      </div>
+    </section>
+
+    <!-- Last Decision Strip -->
+    <div id="historyBar" class="hidden mb-6 px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <span class="text-xs font-semibold text-amber-700">上次決定：</span>
+        <span id="historyText" class="text-sm font-bold text-stone-800 truncate"></span>
+      </div>
+      <button id="clearHistoryBtn" type="button" class="text-xs text-amber-700 hover:text-amber-900 font-medium shrink-0 cursor-pointer">清除</button>
+    </div>
+
+    <!-- Restaurant List -->
+    <section>
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class="text-lg font-bold text-stone-900">平時食開嘅餐廳</h2>
+        <div class="flex items-center gap-2">
+          <input id="searchInput" type="search" placeholder="搜尋餐廳或菜式..." class="w-40 sm:w-52 px-3 py-1.5 rounded-xl border border-stone-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+          <button id="resetSampleBtn" type="button" class="text-xs text-stone-400 hover:text-stone-600 underline whitespace-nowrap cursor-pointer">還原示範</button>
+        </div>
+      </div>
+
+      <div id="restaurantGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+      <div id="emptyState" class="hidden text-center py-12 bg-white rounded-3xl border border-dashed border-stone-200">
+        <p class="text-3xl mb-2">🍽️</p>
+        <p class="text-sm font-semibold text-stone-700">搵唔到符合條件嘅餐廳</p>
+        <p class="text-xs text-stone-400 mt-1">試下放寬篩選條件，或者按「＋ 新增餐廳」加入你嘅心水店</p>
+      </div>
+    </section>
+
+    <p class="text-center text-xs text-stone-400 mt-8">
+      資料會自動儲存在呢部裝置嘅瀏覽器，預設名單只供示範，可以隨時編輯或刪除。
+    </p>
+  </div>
+
+  <!-- Result Popup Modal -->
+  <div id="resultModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/50 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-orange-100 overflow-hidden animate-pop">
+      <div class="bg-gradient-to-r from-orange-500 to-amber-500 px-6 py-5 text-white relative">
+        <button id="closeResultBtn" type="button" aria-label="關閉" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white font-bold cursor-pointer">✕</button>
+        <p class="text-xs font-semibold uppercase tracking-wider text-orange-100 mb-1">🎉 今日就食呢間！</p>
+        <h3 id="resName" class="text-2xl font-extrabold leading-tight"></h3>
+        <div class="flex flex-wrap items-center gap-2 mt-2 text-xs font-semibold">
+          <span id="resCuisine" class="px-2.5 py-0.5 rounded-full bg-white/20"></span>
+          <span id="resPrice" class="px-2.5 py-0.5 rounded-full bg-white/20"></span>
+        </div>
+      </div>
+
+      <div class="p-6">
+        <div class="mb-4">
+          <p class="text-xs font-bold text-stone-400 uppercase tracking-wider mb-2">推薦落單方式</p>
+          <div id="resPlatforms" class="flex flex-wrap gap-2"></div>
+          <p id="resPreferredTip" class="text-xs text-stone-500 mt-2"></p>
+        </div>
+
+        <div id="resDishWrap" class="mb-5 p-3.5 rounded-2xl bg-stone-50 border border-stone-100">
+          <p class="text-xs font-bold text-stone-400 mb-1">平時必叫 / 備註</p>
+          <p id="resDish" class="text-sm text-stone-700 font-medium"></p>
+        </div>
+
+        <div class="flex gap-2.5">
+          <button id="confirmEatBtn" type="button" class="flex-1 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition cursor-pointer">
+            ✅ 就決定食佢！
+          </button>
+          <button id="rerollBtn" type="button" class="px-4 py-3 rounded-2xl border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 text-sm font-bold transition cursor-pointer">
+            🎲 再抽
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Modal -->
+  <div id="formModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/50 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-stone-100 overflow-hidden animate-pop max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-stone-100">
+        <h3 id="formTitle" class="text-lg font-extrabold text-stone-900">新增餐廳</h3>
+        <button id="closeFormBtn" type="button" aria-label="關閉" class="w-8 h-8 rounded-full hover:bg-stone-100 flex items-center justify-center text-stone-500 cursor-pointer">✕</button>
+      </div>
+
+      <form id="restaurantForm" class="p-6 space-y-4">
+        <input type="hidden" id="editId" />
+
+        <div>
+          <label for="inputName" class="block text-xs font-bold text-stone-600 mb-1">餐廳名稱 *</label>
+          <input id="inputName" type="text" required placeholder="例如：街角拉麵屋" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputCuisine" class="block text-xs font-bold text-stone-600 mb-1">菜系 *</label>
+            <select id="inputCuisine" class="w-full px-3 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-400">
+              <option value="中餐">中餐</option>
+              <option value="日式">日式</option>
+              <option value="西餐">西餐</option>
+              <option value="港式">港式</option>
+              <option value="韓式">韓式</option>
+              <option value="泰式">泰式</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+          <div>
+            <label for="inputPrice" class="block text-xs font-bold text-stone-600 mb-1">價位</label>
+            <select id="inputPrice" class="w-full px-3 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-400">
+              <option value="$">$（平價）</option>
+              <option value="$$" selected>$$（適中）</option>
+              <option value="$$$">$$$（豪食）</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <span class="block text-xs font-bold text-stone-600 mb-2">支援邊啲落單方式？*</span>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-stone-200 cursor-pointer hover:bg-amber-50">
+              <input type="checkbox" name="platform" value="Keeta" class="accent-amber-500" />
+              <span class="text-sm font-semibold">Keeta</span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-stone-200 cursor-pointer hover:bg-pink-50">
+              <input type="checkbox" name="platform" value="Foodpanda" class="accent-pink-500" />
+              <span class="text-xs sm:text-sm font-semibold">Foodpanda</span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-stone-200 cursor-pointer hover:bg-emerald-50">
+              <input type="checkbox" name="platform" value="自取" class="accent-emerald-600" />
+              <span class="text-sm font-semibold">自取</span>
+            </label>
+          </div>
+          <p id="platformError" class="hidden text-xs text-red-600 mt-1">請至少揀一個落單方式</p>
+        </div>
+
+        <div>
+          <label for="inputPreferred" class="block text-xs font-bold text-stone-600 mb-1">最常用 / 較抵平台</label>
+          <select id="inputPreferred" class="w-full px-3 py-2.5 rounded-xl border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-400">
+            <option value="">無特別指定</option>
+            <option value="Keeta">Keeta</option>
+            <option value="Foodpanda">Foodpanda</option>
+            <option value="自取">自取</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="inputDish" class="block text-xs font-bold text-stone-600 mb-1">平時必叫 / 備註</label>
+          <input id="inputDish" type="text" placeholder="例如：黑蒜豚骨拉麵、加隻溏心蛋" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+        </div>
+
+        <div class="flex gap-2.5 pt-2">
+          <button id="deleteInFormBtn" type="button" class="hidden px-4 py-2.5 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-sm font-semibold cursor-pointer">
+            刪除
+          </button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-sm font-bold shadow-sm transition cursor-pointer">
+            儲存
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-stone-900 text-white text-sm font-medium shadow-lg"></div>
+
+  <script>
+    const STORAGE_KEY = 'hk_takeout_picker_v1';
+    const HISTORY_KEY = 'hk_takeout_last_v1';
+
+    const CUISINES = ['全部', '中餐', '日式', '西餐', '港式', '韓式', '泰式', '其他'];
+    const PLATFORMS = ['全部', 'Keeta', 'Foodpanda', '自取'];
+
+    const SAMPLE_RESTAURANTS = [
+      {
+        id: 'r1',
+        name: '燒味大王（示範）',
+        cuisine: '中餐',
+        platforms: ['Keeta', '自取'],
+        preferred: '自取',
+        price: '$',
+        dish: '叉雞雙拼飯走汁、加例湯',
+      },
+      {
+        id: 'r2',
+        name: '譚仔／雲南米線（示範）',
+        cuisine: '中餐',
+        platforms: ['Keeta', 'Foodpanda', '自取'],
+        preferred: 'Keeta',
+        price: '$',
+        dish: '三小辣腩肉魚腐米線、土匪雞翼',
+      },
+      {
+        id: 'r3',
+        name: '壽司／刺身專門店（示範）',
+        cuisine: '日式',
+        platforms: ['Foodpanda', '自取'],
+        preferred: '自取',
+        price: '$$',
+        dish: '三文魚腩盛合、火炙左口魚邊',
+      },
+      {
+        id: 'r4',
+        name: '濃厚豚骨拉麵（示範）',
+        cuisine: '日式',
+        platforms: ['Keeta', 'Foodpanda'],
+        preferred: 'Foodpanda',
+        price: '$$',
+        dish: '黑蒜拉麵硬身、煎餃子',
+      },
+      {
+        id: 'r5',
+        name: '街角意粉屋（示範）',
+        cuisine: '西餐',
+        platforms: ['Keeta', 'Foodpanda', '自取'],
+        preferred: 'Keeta',
+        price: '$$',
+        dish: '卡邦尼意粉、蒜蓉包',
+      },
+      {
+        id: 'r6',
+        name: '手工漢堡店（示範）',
+        cuisine: '西餐',
+        platforms: ['Foodpanda', '自取'],
+        preferred: 'Foodpanda',
+        price: '$$$',
+        dish: '雙層芝士和牛漢堡、松露薯條',
+      },
+      {
+        id: 'r7',
+        name: '冰室茶餐廳（示範）',
+        cuisine: '港式',
+        platforms: ['Keeta', '自取'],
+        preferred: '自取',
+        price: '$',
+        dish: '沙嗲牛肉公仔麵、凍檸茶少甜',
+      },
+      {
+        id: 'r8',
+        name: '韓式無骨炸雞（示範）',
+        cuisine: '韓式',
+        platforms: ['Keeta', 'Foodpanda'],
+        preferred: 'Keeta',
+        price: '$$',
+        dish: '蜂蜜蒜香半份炸雞、醃蘿蔔',
+      },
+      {
+        id: 'r9',
+        name: '泰式船麵小館（示範）',
+        cuisine: '泰式',
+        platforms: ['Keeta', 'Foodpanda', '自取'],
+        preferred: '自取',
+        price: '$$',
+        dish: '豬肉船麵、泰式奶茶、飛天通菜',
+      },
+    ];
+
+    let state = {
+      restaurants: [],
+      selectedCuisine: '全部',
+      selectedPlatform: '全部',
+      search: '',
+      currentPick: null,
+      rollTimer: null,
+      lastPick: null,
+    };
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        state.restaurants = raw ? JSON.parse(raw) : SAMPLE_RESTAURANTS.map(r => ({ ...r }));
+      } catch (e) {
+        state.restaurants = SAMPLE_RESTAURANTS.map(r => ({ ...r }));
+      }
+      try {
+        const h = localStorage.getItem(HISTORY_KEY);
+        state.lastPick = h ? JSON.parse(h) : null;
+      } catch (e) {
+        state.lastPick = null;
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.restaurants));
+      } catch (e) {}
+    }
+
+    function saveHistory(entry) {
+      state.lastPick = entry;
+      try {
+        if (entry) localStorage.setItem(HISTORY_KEY, JSON.stringify(entry));
+        else localStorage.removeItem(HISTORY_KEY);
+      } catch (e) {}
+      renderHistory();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getPlatformBadgeClass(p) {
+      if (p === 'Keeta') return 'platform-keeta';
+      if (p === 'Foodpanda') return 'platform-foodpanda';
+      return 'platform-pickup';
+    }
+
+    function getPlatformEmoji(p) {
+      if (p === 'Keeta') return '🛵';
+      if (p === 'Foodpanda') return '🐼';
+      return '🛍️';
+    }
+
+    function getFilteredRestaurants() {
+      const q = state.search.trim().toLowerCase();
+      return state.restaurants.filter(r => {
+        const okCuisine = state.selectedCuisine === '全部' || r.cuisine === state.selectedCuisine;
+        const okPlatform = state.selectedPlatform === '全部' || (r.platforms || []).includes(state.selectedPlatform);
+        const okSearch = !q || r.name.toLowerCase().includes(q) || (r.dish || '').toLowerCase().includes(q) || r.cuisine.toLowerCase().includes(q);
+        return okCuisine && okPlatform && okSearch;
+      });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function renderChips() {
+      const cWrap = document.getElementById('cuisineChips');
+      cWrap.innerHTML = CUISINES.map(c => {
+        const active = state.selectedCuisine === c;
+        return `<button type="button" data-cuisine="${escapeHtml(c)}" class="px-3.5 py-2 rounded-xl text-sm font-semibold transition cursor-pointer ${
+          active
+            ? 'bg-orange-500 text-white shadow-sm shadow-orange-200'
+            : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+        }">${escapeHtml(c)}</button>`;
+      }).join('');
+
+      const pWrap = document.getElementById('platformChips');
+      pWrap.innerHTML = PLATFORMS.map(p => {
+        const active = state.selectedPlatform === p;
+        const label = p === '全部' ? '全部平台' : `${getPlatformEmoji(p)} ${p}`;
+        return `<button type="button" data-platform="${escapeHtml(p)}" class="px-3.5 py-2 rounded-xl text-sm font-semibold transition cursor-pointer ${
+          active
+            ? 'bg-stone-900 text-white shadow-sm'
+            : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+        }">${label}</button>`;
+      }).join('');
+
+      cWrap.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedCuisine = btn.dataset.cuisine;
+          render();
+        });
+      });
+
+      pWrap.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedPlatform = btn.dataset.platform;
+          render();
+        });
+      });
+    }
+
+    function renderHistory() {
+      const bar = document.getElementById('historyBar');
+      const txt = document.getElementById('historyText');
+      if (!state.lastPick) {
+        bar.classList.add('hidden');
+        return;
+      }
+      txt.textContent = `${state.lastPick.name}（${state.lastPick.platformText}）`;
+      bar.classList.remove('hidden');
+    }
+
+    function renderList() {
+      const list = getFilteredRestaurants();
+      const grid = document.getElementById('restaurantGrid');
+      const empty = document.getElementById('emptyState');
+      const countEl = document.getElementById('matchCount');
+      countEl.textContent = `${list.length} 間符合`;
+
+      if (list.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = list.map(r => {
+        const badges = (r.platforms || []).map(p => {
+          const isPref = r.preferred === p;
+          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-bold ${getPlatformBadgeClass(p)}">${getPlatformEmoji(p)} ${escapeHtml(p)}${isPref ? ' ★' : ''}</span>`;
+        }).join('');
+
+        return `
+          <article class="bg-white rounded-2xl border border-stone-200 hover:border-orange-300 shadow-sm p-4 transition flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-bold text-stone-900 leading-snug">${escapeHtml(r.name)}</h3>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-orange-50 text-orange-700 shrink-0">${escapeHtml(r.cuisine)}</span>
+              </div>
+              ${r.dish ? `<p class="text-xs text-stone-500 mt-1.5 line-clamp-2">${escapeHtml(r.dish)}</p>` : ''}
+              <div class="flex flex-wrap gap-1.5 mt-3">${badges}</div>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-stone-100">
+              <span class="text-xs font-bold text-stone-400">${escapeHtml(r.price || '$$')}</span>
+              <div class="flex items-center gap-2">
+                <button type="button" data-pick-id="${escapeHtml(r.id)}" class="px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold cursor-pointer">揀呢間</button>
+                <button type="button" data-edit-id="${escapeHtml(r.id)}" class="px-2.5 py-1 rounded-lg hover:bg-stone-100 text-stone-500 text-xs font-semibold cursor-pointer">編輯</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-edit-id]').forEach(btn => {
+        btn.addEventListener('click', () => openFormModal(btn.dataset.editId));
+      });
+      grid.querySelectorAll('[data-pick-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = state.restaurants.find(x => x.id === btn.dataset.pickId);
+          if (item) showResultModal(item);
+        });
+      });
+    }
+
+    function render() {
+      renderChips();
+      renderList();
+      renderHistory();
+    }
+
+    function spinPick() {
+      const pool = getFilteredRestaurants();
+      if (pool.length === 0) {
+        showToast('冇符合條件嘅餐廳，試下放寬篩選條件');
+        return;
+      }
+      if (state.rollTimer) clearInterval(state.rollTimer);
+
+      const banner = document.getElementById('rollingBanner');
+      const rollName = document.getElementById('rollingName');
+      banner.classList.remove('hidden');
+
+      let ticks = 0;
+      const totalTicks = pool.length === 1 ? 1 : 10;
+      state.rollTimer = setInterval(() => {
+        const temp = pool[Math.floor(Math.random() * pool.length)];
+        rollName.textContent = temp.name;
+        ticks++;
+        if (ticks >= totalTicks) {
+          clearInterval(state.rollTimer);
+          state.rollTimer = null;
+          banner.classList.add('hidden');
+          let chosen = pool[Math.floor(Math.random() * pool.length)];
+          if (pool.length > 1 && state.currentPick && chosen.id === state.currentPick.id) {
+            chosen = pool[(pool.indexOf(chosen) + 1) % pool.length];
+          }
+          showResultModal(chosen);
+        }
+      }, 65);
+    }
+
+    function showResultModal(item) {
+      state.currentPick = item;
+      document.getElementById('resName').textContent = item.name;
+      document.getElementById('resCuisine').textContent = item.cuisine;
+      document.getElementById('resPrice').textContent = item.price || '$$';
+
+      const resPlatforms = document.getElementById('resPlatforms');
+      resPlatforms.innerHTML = (item.platforms || []).map(p => {
+        const isPref = item.preferred === p;
+        return `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-bold ${getPlatformBadgeClass(p)}">${getPlatformEmoji(p)} ${escapeHtml(p)}${isPref ? '（首選）' : ''}</span>`;
+      }).join('');
+
+      const tip = document.getElementById('resPreferredTip');
+      if (state.selectedPlatform !== '全部' && (item.platforms || []).includes(state.selectedPlatform)) {
+        tip.textContent = `符合你頭先揀嘅「${state.selectedPlatform}」`;
+      } else if (item.preferred && (item.platforms || []).includes(item.preferred)) {
+        tip.textContent = `建議用「${item.preferred}」落單`;
+      } else {
+        tip.textContent = '';
+      }
+
+      const dishWrap = document.getElementById('resDishWrap');
+      if (item.dish) {
+        document.getElementById('resDish').textContent = item.dish;
+        dishWrap.classList.remove('hidden');
+      } else {
+        dishWrap.classList.add('hidden');
+      }
+
+      document.getElementById('resultModal').classList.remove('hidden');
+    }
+
+    function openFormModal(editId = null) {
+      const modal = document.getElementById('formModal');
+      const title = document.getElementById('formTitle');
+      const delBtn = document.getElementById('deleteInFormBtn');
+      const err = document.getElementById('platformError');
+      err.classList.add('hidden');
+
+      document.getElementById('restaurantForm').reset();
+      document.getElementById('editId').value = editId || '';
+
+      if (editId) {
+        const item = state.restaurants.find(r => r.id === editId);
+        if (!item) return;
+        title.textContent = '編輯餐廳';
+        document.getElementById('inputName').value = item.name;
+        document.getElementById('inputCuisine').value = item.cuisine;
+        document.getElementById('inputPrice').value = item.price || '$$';
+        document.getElementById('inputPreferred').value = item.preferred || '';
+        document.getElementById('inputDish').value = item.dish || '';
+        document.querySelectorAll('input[name="platform"]').forEach(cb => {
+          cb.checked = (item.platforms || []).includes(cb.value);
+        });
+        delBtn.classList.remove('hidden');
+      } else {
+        title.textContent = '新增餐廳';
+        delBtn.classList.add('hidden');
+      }
+      modal.classList.remove('hidden');
+    }
+
+    // Bind Events
+    document.getElementById('spinBtn').addEventListener('click', spinPick);
+    document.getElementById('rerollBtn').addEventListener('click', () => {
+      document.getElementById('resultModal').classList.add('hidden');
+      spinPick();
+    });
+    document.getElementById('closeResultBtn').addEventListener('click', () => {
+      document.getElementById('resultModal').classList.add('hidden');
+    });
+    document.getElementById('confirmEatBtn').addEventListener('click', () => {
+      if (state.currentPick) {
+        const pref = (state.selectedPlatform !== '全部' && state.currentPick.platforms.includes(state.selectedPlatform))
+          ? state.selectedPlatform
+          : (state.currentPick.preferred || state.currentPick.platforms.join(' / '));
+        saveHistory({ name: state.currentPick.name, platformText: pref });
+        showToast(`就食「${state.currentPick.name}」！`);
+      }
+      document.getElementById('resultModal').classList.add('hidden');
+    });
+
+    document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+      state.selectedCuisine = '全部';
+      state.selectedPlatform = '全部';
+      state.search = '';
+      document.getElementById('searchInput').value = '';
+      render();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', e => {
+      state.search = e.target.value;
+      renderList();
+    });
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => saveHistory(null));
+
+    document.getElementById('openAddBtn').addEventListener('click', () => openFormModal(null));
+    document.getElementById('closeFormBtn').addEventListener('click', () => {
+      document.getElementById('formModal').classList.add('hidden');
+    });
+
+    document.getElementById('restaurantForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const platforms = Array.from(document.querySelectorAll('input[name="platform"]:checked')).map(cb => cb.value);
+      const err = document.getElementById('platformError');
+      if (platforms.length === 0) {
+        err.classList.remove('hidden');
+        return;
+      }
+      err.classList.add('hidden');
+
+      const editId = document.getElementById('editId').value;
+      let preferred = document.getElementById('inputPreferred').value;
+      if (preferred && !platforms.includes(preferred)) {
+        preferred = platforms[0];
+      }
+
+      const data = {
+        id: editId || ('r_' + Date.now()),
+        name: document.getElementById('inputName').value.trim(),
+        cuisine: document.getElementById('inputCuisine').value,
+        price: document.getElementById('inputPrice').value,
+        platforms,
+        preferred,
+        dish: document.getElementById('inputDish').value.trim(),
+      };
+
+      if (editId) {
+        const idx = state.restaurants.findIndex(r => r.id === editId);
+        if (idx !== -1) state.restaurants[idx] = data;
+        showToast('已更新餐廳資料');
+      } else {
+        state.restaurants.unshift(data);
+        showToast('已新增餐廳');
+      }
+
+      saveData();
+      document.getElementById('formModal').classList.add('hidden');
+      render();
+    });
+
+    document.getElementById('deleteInFormBtn').addEventListener('click', () => {
+      const editId = document.getElementById('editId').value;
+      if (!editId) return;
+      state.restaurants = state.restaurants.filter(r => r.id !== editId);
+      saveData();
+      document.getElementById('formModal').classList.add('hidden');
+      render();
+      showToast('已刪除餐廳');
+    });
+
+    document.getElementById('resetSampleBtn').addEventListener('click', () => {
+      state.restaurants = SAMPLE_RESTAURANTS.map(r => ({ ...r }));
+      saveData();
+      render();
+      showToast('已還原示範名單');
+    });
+
+    // Close modals when clicking backdrop
+    ['resultModal', 'formModal'].forEach(id => {
+      const m = document.getElementById(id);
+      m.addEventListener('click', e => {
+        if (e.target === m) m.classList.add('hidden');
+      });
+    });
+
+    // Init
+    loadData();
+    render();
+  </script>
+</body>
+</html>
